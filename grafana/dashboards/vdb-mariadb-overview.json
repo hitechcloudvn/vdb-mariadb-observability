@@ -528,8 +528,8 @@
     {
       "id": 14,
       "type": "timeseries",
-      "title": "Row operations",
-      "description": "",
+      "title": "Handler operations",
+      "description": "Row-level storage engine calls (SHOW GLOBAL STATUS LIKE 'Handler_%'): reads by type, writes, updates, deletes.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -554,8 +554,8 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "rate(mysql_global_status_innodb_row_ops_total{instance=~\"$instance\"}[$__rate_interval])",
-          "legendFormat": "{{operation}} {{instance}}"
+          "expr": "rate(mysql_global_status_handlers_total{instance=~\"$instance\", handler=~\"read_.*|write|update|delete\"}[$__rate_interval])",
+          "legendFormat": "{{handler}} {{instance}}"
         }
       ]
     },
