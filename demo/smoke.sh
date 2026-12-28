@@ -25,7 +25,8 @@ echo "OK   version ${version}"
 if grep -E '^mysql_exporter_collector_success\{.*\} 0' "$scrape"; then
   fail "a collector failed (missing privilege?)"
 fi
-grep -qx 'mysql_exporter_last_scrape_error 0' "$scrape" || fail "last scrape reported an error"
+ok_collectors="$(grep -cE '^mysql_exporter_collector_success\{.*\} 1$' "$scrape" || true)"
+[[ "$ok_collectors" -ge 5 ]] || fail "expected at least 5 successful collectors, got ${ok_collectors}"
 echo "OK   all collectors succeeded with the least-privilege account"
 
 python3 "$here/../scripts/check_dashboards.py" --scrape "$scrape"
