@@ -1,0 +1,11 @@
+# mysqld_exporter --config.my-cnf=/etc/mysqld_exporter/my.cnf
+# Keep this file mode 0600; never commit the real one.
+[client]
+host     = <your-vdb-host>
+port     = 3306
+user     = exporter
+password = <exporter-password>
+# CA certificate of your vDB service (customer portal). With ssl-ca set the exporter
+# verifies the server certificate against it and the host name above.
+ssl-ca   = /etc/mysqld_exporter/vdb-ca.pem
+tls-min-version = TLSv1.2

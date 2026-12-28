@@ -1,0 +1,72 @@
+groups:
+  - name: vdb-mariadb
+    rules:
+      - alert: MariaDBDown
+        expr: mysql_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "MariaDB {{ $labels.instance }} is not reachable by the exporter"
+          description: "mysql_up has been 0 for 1 minute. Check network, TLS and the exporter account."
+
+      - alert: MariaDBConnectionsNearMax
+        expr: |
+          max_over_time(mysql_global_status_threads_connected[5m])
+            / mysql_global_variables_max_connections > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: connections above 80% of max_connections"
+          description: "{{ $value | humanizePercentage }} of max_connections in use. Look for connection leaks or use a pool."
+
+      - alert: MariaDBReplicaLagHigh
+        expr: mysql_slave_status_seconds_behind_master > 30
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: replica is {{ $value }}s behind"
+          description: "Reads from this replica may be stale."
+
+      - alert: MariaDBReplicationStopped
+        expr: mysql_slave_status_slave_io_running == 0 or mysql_slave_status_slave_sql_running == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }}: replication thread stopped"
+          description: "Slave_IO_Running or Slave_SQL_Running is No. Check SHOW SLAVE STATUS."
+
+      - alert: MariaDBSlowQueryRateHigh
+        expr: rate(mysql_global_status_slow_queries[5m]) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: {{ $value | humanize }} slow queries/s"
+          description: "More than 1 query/s exceeds long_query_time. Review the slow query log and indexes."
+
+      - alert: MariaDBAbortedConnectsHigh
+        expr: rate(mysql_global_status_aborted_connects[5m]) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: {{ $value | humanize }} failed connection attempts/s"
+          description: "Wrong credentials, TLS errors or a client storm. Check the error log and the allow-list."
+
+      - alert: MariaDBBufferPoolHitRatioLow
+        expr: |
+          (
+            1 - rate(mysql_global_status_innodb_buffer_pool_reads[10m])
+                / rate(mysql_global_status_innodb_buffer_pool_read_requests[10m])
+          ) < 0.95
+          and rate(mysql_global_status_innodb_buffer_pool_read_requests[10m]) > 100
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: InnoDB buffer pool hit ratio {{ $value | humanizePercentage }}"
+          description: "Working set does not fit in memory. Consider a larger plan or fewer full scans."

@@ -1,0 +1,7 @@
+# Recommended mysqld_exporter flags (v0.21). Default collectors (global_status,
+# global_variables, slave_status, info_schema.innodb_cmp*, query_response_time) stay on.
+--config.my-cnf=/etc/mysqld_exporter/my.cnf
+--collect.info_schema.innodb_metrics
+--collect.info_schema.processlist
+--collect.binlog_size
+--web.listen-address=127.0.0.1:9104

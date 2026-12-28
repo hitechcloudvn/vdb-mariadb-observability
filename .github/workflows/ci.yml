@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  PROMETHEUS_VERSION: "3.17.0"
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install promtool
+        run: |
+          curl -sSfL -o p.tgz "https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}/prometheus-${PROMETHEUS_VERSION}.linux-amd64.tar.gz"
+          curl -sSfL -o sums.txt "https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}/sha256sums.txt"
+          grep " prometheus-${PROMETHEUS_VERSION}.linux-amd64.tar.gz$" sums.txt | sed 's/prometheus-.*/p.tgz/' | sha256sum -c -
+          tar -xzf p.tgz --strip-components=1 "prometheus-${PROMETHEUS_VERSION}.linux-amd64/promtool"
+      - name: promtool check rules
+        run: ./promtool check rules prometheus/alerts.yml
+      - name: promtool test rules
+        run: cd prometheus && ../promtool test rules alerts.test.yml
+      - name: promtool check config (demo)
+        run: |
+          mkdir -p /tmp/p/rules && cp prometheus/alerts.yml /tmp/p/rules/
+          sed 's#/etc/prometheus/rules#/tmp/p/rules#' demo/prometheus.yml > /tmp/p/prometheus.yml
+          ./promtool check config /tmp/p/prometheus.yml
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff check scripts && ruff format --check scripts
+      - name: Dashboard sanity
+        run: python3 scripts/check_dashboards.py
+      - run: shellcheck demo/*.sh demo/initdb/*.sh
+      - name: compose config
+        run: cp demo/.env.example demo/.env && docker compose -f demo/compose.yaml config -q
+
+  demo-smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mariadb: ["10.11", "11.4", "11.8"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Certificates and .env
+        run: |
+          demo/gen-certs.sh
+          sed "s/^MARIADB_VERSION=.*/MARIADB_VERSION=${{ matrix.mariadb }}/" demo/.env.example > demo/.env
+      - name: Start demo stack
+        run: docker compose -f demo/compose.yaml up -d --wait --wait-timeout 240
+      - name: Smoke test
+        run: demo/smoke.sh
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f demo/compose.yaml logs
+      - name: Stop
+        if: always()
+        run: docker compose -f demo/compose.yaml down -v
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Install gitleaks
+        run: |
+          curl -sSfL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+      - run: ./gitleaks git --no-banner --redact -v .
+
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Forbidden strings
+        run: |
+          if git grep -nIiE 'REDACTED' -- ':!.github/workflows/ci.yml'; then
+            echo "::error::forbidden string found"; exit 1
+          fi

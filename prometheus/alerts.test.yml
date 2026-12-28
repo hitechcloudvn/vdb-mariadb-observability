@@ -1,0 +1,132 @@
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: down fires after 1m, not before
+    interval: 1m
+    input_series:
+      - series: 'mysql_up{instance="db1"}'
+        values: '1 0 0 0'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: MariaDBDown
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: MariaDBDown
+        exp_alerts:
+          - exp_labels: { severity: critical, instance: db1 }
+            exp_annotations:
+              summary: "MariaDB db1 is not reachable by the exporter"
+              description: "mysql_up has been 0 for 1 minute. Check network, TLS and the exporter account."
+
+  - name: connections near max
+    interval: 1m
+    input_series:
+      - series: 'mysql_global_status_threads_connected{instance="db1"}'
+        values: '170x15'
+      - series: 'mysql_global_variables_max_connections{instance="db1"}'
+        values: '200x15'
+      - series: 'mysql_global_status_threads_connected{instance="db2"}'
+        values: '100x15'
+      - series: 'mysql_global_variables_max_connections{instance="db2"}'
+        values: '200x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: MariaDBConnectionsNearMax
+        exp_alerts:
+          - exp_labels: { severity: warning, instance: db1 }
+            exp_annotations:
+              summary: "db1: connections above 80% of max_connections"
+              description: "85% of max_connections in use. Look for connection leaks or use a pool."
+
+  - name: replica lag and stopped threads
+    interval: 1m
+    input_series:
+      - series: 'mysql_slave_status_seconds_behind_master{instance="r1"}'
+        values: '0 5 60 60 60 60'
+      - series: 'mysql_slave_status_slave_io_running{instance="r1"}'
+        values: '1 1 1 0 0 0'
+      - series: 'mysql_slave_status_slave_sql_running{instance="r1"}'
+        values: '1x5'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: MariaDBReplicaLagHigh
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: MariaDBReplicaLagHigh
+        exp_alerts:
+          - exp_labels: { severity: warning, instance: r1 }
+            exp_annotations:
+              summary: "r1: replica is 60s behind"
+              description: "Reads from this replica may be stale."
+      - eval_time: 5m
+        alertname: MariaDBReplicationStopped
+        exp_alerts:
+          - exp_labels: { severity: critical, instance: r1 }
+            exp_annotations:
+              summary: "r1: replication thread stopped"
+              description: "Slave_IO_Running or Slave_SQL_Running is No. Check SHOW SLAVE STATUS."
+
+  - name: slow queries and aborted connects
+    interval: 1m
+    input_series:
+      # +120/min = 2/s
+      - series: 'mysql_global_status_slow_queries{instance="db1"}'
+        values: '0+120x20'
+      # +30/min = 0.5/s, below threshold
+      - series: 'mysql_global_status_aborted_connects{instance="db1"}'
+        values: '0+30x20'
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: MariaDBSlowQueryRateHigh
+        exp_alerts:
+          - exp_labels: { severity: warning, instance: db1 }
+            exp_annotations:
+              summary: "db1: 2 slow queries/s"
+              description: "More than 1 query/s exceeds long_query_time. Review the slow query log and indexes."
+      - eval_time: 16m
+        alertname: MariaDBAbortedConnectsHigh
+        exp_alerts: []
+
+  - name: aborted connects fire
+    interval: 1m
+    input_series:
+      - series: 'mysql_global_status_aborted_connects{instance="db1"}'
+        values: '0+300x20'
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: MariaDBAbortedConnectsHigh
+        exp_alerts:
+          - exp_labels: { severity: warning, instance: db1 }
+            exp_annotations:
+              summary: "db1: 5 failed connection attempts/s"
+              description: "Wrong credentials, TLS errors or a client storm. Check the error log and the allow-list."
+
+  - name: buffer pool hit ratio
+    interval: 1m
+    input_series:
+      # db1: 10% of read requests miss -> 90% hit ratio
+      - series: 'mysql_global_status_innodb_buffer_pool_read_requests{instance="db1"}'
+        values: '0+60000x40'
+      - series: 'mysql_global_status_innodb_buffer_pool_reads{instance="db1"}'
+        values: '0+6000x40'
+      # db2: idle server with a bad ratio must not alert (guard on traffic)
+      - series: 'mysql_global_status_innodb_buffer_pool_read_requests{instance="db2"}'
+        values: '0+60x40'
+      - series: 'mysql_global_status_innodb_buffer_pool_reads{instance="db2"}'
+        values: '0+30x40'
+      # db3: healthy, 99.9%
+      - series: 'mysql_global_status_innodb_buffer_pool_read_requests{instance="db3"}'
+        values: '0+60000x40'
+      - series: 'mysql_global_status_innodb_buffer_pool_reads{instance="db3"}'
+        values: '0+60x40'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: MariaDBBufferPoolHitRatioLow
+        exp_alerts:
+          - exp_labels: { severity: warning, instance: db1 }
+            exp_annotations:
+              summary: "db1: InnoDB buffer pool hit ratio 90%"
+              description: "Working set does not fit in memory. Consider a larger plan or fewer full scans."

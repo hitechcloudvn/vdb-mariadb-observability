@@ -1,0 +1,76 @@
+# Local demo: MariaDB (TLS only) -> mysqld_exporter -> Prometheus (alert rules) -> Grafana.
+#   demo/gen-certs.sh && cp demo/.env.example demo/.env
+#   docker compose -f demo/compose.yaml up -d --wait && demo/smoke.sh
+name: vdb-observability-demo
+
+services:
+  mariadb:
+    image: mariadb:${MARIADB_VERSION:-11.4}
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?set in demo/.env}
+      EXPORTER_PASSWORD: ${EXPORTER_PASSWORD:?set in demo/.env}
+    volumes:
+      - ./certs:/etc/mysql/certs:ro
+      - ./tls.cnf:/etc/mysql/conf.d/90-tls.cnf:ro
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+      - ../sql:/sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 40
+
+  exporter:
+    image: prom/mysqld-exporter:v0.21.0
+    command:
+      - --config.my-cnf=/etc/mysqld_exporter/my.cnf
+      - --collect.info_schema.innodb_metrics
+      - --collect.info_schema.processlist
+      - --collect.binlog_size
+    configs:
+      - source: exporter-cnf
+        target: /etc/mysqld_exporter/my.cnf
+    volumes:
+      - ./certs/ca.pem:/etc/mysqld_exporter/ca.pem:ro
+    ports:
+      - "127.0.0.1:9104:9104"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../prometheus/alerts.yml:/etc/prometheus/rules/alerts.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on: [exporter]
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set in demo/.env}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ../grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health || exit 1"]
+      interval: 3s
+      retries: 40
+    depends_on: [prometheus]
+
+configs:
+  exporter-cnf:
+    content: |
+      [client]
+      host = mariadb
+      port = 3306
+      user = exporter
+      password = ${EXPORTER_PASSWORD}
+      ssl-ca = /etc/mysqld_exporter/ca.pem
+      tls-min-version = TLSv1.2
