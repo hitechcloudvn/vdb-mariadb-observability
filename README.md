@@ -1,14 +1,27 @@
-> **English** | [Tiếng Việt](README.vi.md)
+<p align="center"><img src="docs/presentation/images/banner-en.png" alt="Monitoring kit for vDB MariaDB: Exporter account, seven tested Prometheus alerts and a Grafana dashboard for MariaDB"></p>
 
-# vdb-mariadb-observability
+# Monitoring kit for vDB MariaDB
 
-[![CI](https://github.com/hitechcloudvn/vdb-mariadb-observability/actions/workflows/ci.yml/badge.svg)](https://github.com/hitechcloudvn/vdb-mariadb-observability/actions/workflows/ci.yml)
+**English** · [Tiếng Việt](README.vi.md)
 
-> Independent project by HiTechCloud. Not an official product of, and not endorsed by, the
-> MariaDB Foundation or MariaDB plc. MariaDB is a trademark of MariaDB plc / MariaDB Foundation.
+Files you can load into an existing Prometheus and Grafana to watch HiTechCloud vDB MariaDB or any other MariaDB server. The kit is built on [prometheus/mysqld_exporter](https://github.com/prometheus/mysqld_exporter): a restricted database account, exporter settings with TLS verification, alert rules with unit tests, and a dashboard. A Docker Compose demo starts everything on your machine.
 
-Monitoring kit for HiTechCloud vDB MariaDB (11.8 LTS, 11.4 LTS, 10.11 LTS) or any MariaDB
-server, built on [prometheus/mysqld_exporter](https://github.com/prometheus/mysqld_exporter):
+> Independent project by HiTechCloud. Not an official product of, and not endorsed by, the MariaDB Foundation or MariaDB plc. MariaDB is a trademark of MariaDB plc / MariaDB Foundation.
+
+**Showcase**: [features, flow, components](docs/presentation/SHOWCASE.md) · **Overview deck**: [PowerPoint](docs/presentation/vdb-mariadb-observability-en.pptx), [PDF](docs/presentation/vdb-mariadb-observability-en.pdf)
+
+<p align="center"><img src="docs/presentation/images/features-en.png" alt="What is in the kit: Dashboard; Seven alerts; Restricted account; Verified TLS; Tested rules; Local demo"></p>
+
+<p align="center">
+<img src="docs/presentation/images/shot-grafana.png" width="49%" alt="vDB MariaDB overview dashboard, local demo with light load">
+<img src="docs/presentation/images/shot-alerts.png" width="49%" alt="The seven alert rules loaded in Prometheus">
+</p>
+
+## How it works
+
+<p align="center"><img src="docs/presentation/images/flow-en.png" alt="MariaDB → Exporter → Prometheus → Grafana"></p>
+
+## Contents
 
 | Path | What |
 |---|---|
@@ -48,6 +61,8 @@ http://127.0.0.1:9090. Stop with `docker compose -f demo/compose.yaml down -v`.
 
 ## CI
 
+[![CI](https://github.com/hitechcloudvn/vdb-mariadb-observability/actions/workflows/ci.yml/badge.svg)](https://github.com/hitechcloudvn/vdb-mariadb-observability/actions/workflows/ci.yml)
+
 * `promtool check rules`, `promtool test rules`, `promtool check config`
 * `scripts/check_dashboards.py`: valid JSON, unique panel ids, grid, `$datasource` and
   `$instance` used everywhere
@@ -58,5 +73,9 @@ http://127.0.0.1:9090. Stop with `docker compose -f demo/compose.yaml down -v`.
 
 ## License
 
-Apache-2.0 — see [LICENSE](LICENSE). mysqld_exporter, Prometheus and Grafana are used as
+Apache-2.0, see [LICENSE](LICENSE). mysqld_exporter, Prometheus and Grafana are used as
 upstream container images and are not vendored.
+
+## Project documents
+
+[License](LICENSE) · [Notices](NOTICE) · [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Support](SUPPORT.md) · [Changelog](CHANGELOG.md)
