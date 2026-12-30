@@ -1,14 +1,27 @@
-> [English](README.md) | **Tiếng Việt**
+<p align="center"><img src="docs/presentation/images/banner-vi.png" alt="Bộ giám sát cho vDB MariaDB: Tài khoản exporter, bảy cảnh báo Prometheus đã kiểm thử và dashboard Grafana cho MariaDB"></p>
 
-# vdb-mariadb-observability
+# Bộ giám sát cho vDB MariaDB
 
-[![CI](https://github.com/hitechcloudvn/vdb-mariadb-observability/actions/workflows/ci.yml/badge.svg)](https://github.com/hitechcloudvn/vdb-mariadb-observability/actions/workflows/ci.yml)
+[English](README.md) · **Tiếng Việt**
 
-> Dự án độc lập của HiTechCloud. Không phải sản phẩm chính thức của, và không được MariaDB
-> Foundation hay MariaDB plc bảo trợ. MariaDB là nhãn hiệu của MariaDB plc / MariaDB Foundation.
+Các tệp nạp được ngay vào Prometheus và Grafana sẵn có để theo dõi HiTechCloud vDB MariaDB hoặc máy chủ MariaDB bất kỳ. Bộ này dựa trên [prometheus/mysqld_exporter](https://github.com/prometheus/mysqld_exporter): tài khoản database bị giới hạn quyền, cấu hình exporter có xác minh TLS, luật cảnh báo kèm unit test và một dashboard. Demo Docker Compose chạy tất cả trên máy của bạn.
 
-Bộ giám sát cho HiTechCloud vDB MariaDB (11.8 LTS, 11.4 LTS, 10.11 LTS) hoặc bất kỳ máy chủ
-MariaDB nào, dựa trên [prometheus/mysqld_exporter](https://github.com/prometheus/mysqld_exporter):
+> Dự án độc lập của HiTechCloud. Không phải sản phẩm chính thức của, và không được MariaDB Foundation hay MariaDB plc bảo trợ. MariaDB là nhãn hiệu của MariaDB plc / MariaDB Foundation.
+
+**Showcase**: [tính năng, luồng xử lý, thành phần](docs/presentation/SHOWCASE.vi.md) · **Bài giới thiệu**: [PowerPoint](docs/presentation/vdb-mariadb-observability-vi.pptx), [PDF](docs/presentation/vdb-mariadb-observability-vi.pdf)
+
+<p align="center"><img src="docs/presentation/images/features-vi.png" alt="Bộ này gồm những gì: Dashboard; Bảy cảnh báo; Tài khoản giới hạn; Xác minh TLS; Luật có kiểm thử; Demo trên máy"></p>
+
+<p align="center">
+<img src="docs/presentation/images/shot-grafana.png" width="49%" alt="Dashboard tổng quan vDB MariaDB, demo cục bộ với tải nhẹ">
+<img src="docs/presentation/images/shot-alerts.png" width="49%" alt="Bảy luật cảnh báo đã nạp trong Prometheus">
+</p>
+
+## Cách hoạt động
+
+<p align="center"><img src="docs/presentation/images/flow-vi.png" alt="MariaDB → Exporter → Prometheus → Grafana"></p>
+
+## Nội dung
 
 | Đường dẫn | Nội dung |
 |---|---|
@@ -49,6 +62,8 @@ http://127.0.0.1:9090. Dừng bằng `docker compose -f demo/compose.yaml down -
 
 ## CI
 
+[![CI](https://github.com/hitechcloudvn/vdb-mariadb-observability/actions/workflows/ci.yml/badge.svg)](https://github.com/hitechcloudvn/vdb-mariadb-observability/actions/workflows/ci.yml)
+
 * `promtool check rules`, `promtool test rules`, `promtool check config`
 * `scripts/check_dashboards.py`: JSON hợp lệ, id panel không trùng, lưới, mọi truy vấn dùng
   `$datasource` và `$instance`
@@ -59,5 +74,9 @@ http://127.0.0.1:9090. Dừng bằng `docker compose -f demo/compose.yaml down -
 
 ## Giấy phép
 
-Apache-2.0 — xem [LICENSE](LICENSE). mysqld_exporter, Prometheus và Grafana được dùng dưới
+Apache-2.0, xem [LICENSE](LICENSE). mysqld_exporter, Prometheus và Grafana được dùng dưới
 dạng image container gốc, không đóng gói mã nguồn kèm theo.
+
+## Tài liệu dự án
+
+[Giấy phép](LICENSE) · [Thông báo pháp lý](NOTICE) · [Chính sách bảo mật](SECURITY.md) · [Đóng góp](CONTRIBUTING.md) · [Quy tắc ứng xử](CODE_OF_CONDUCT.md) · [Hỗ trợ](SUPPORT.md) · [Nhật ký thay đổi](CHANGELOG.md)
